@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>TraceNest 知溯 · 文档检索</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="search.js" defer></script>
+  <script src="examples.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+<header><nav>
+  <div class="brand"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="10" fill="#126050"/><path d="m6 13 11-6 11 6-11 6z" fill="#b9f48e"/><path d="m6 18 11 6 11-6M6 23l11 6 11-6" fill="none" stroke="white" stroke-width="1.6" stroke-linejoin="round"/></svg>TraceNest <span>知溯</span></div>
+  <div class="end"><span class="online">本地检索</span><button id="engine">Wiki 问答 ↗</button></div>
+</nav></header>
+<main>
+  <section class="intro">
+    <h1>从文档里找依据</h1>
+    <form id="search">
+      <svg width="22" height="22" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+      <input id="query" aria-label="检索问题" maxlength="150" type="search" value="Aurora-7492 的归档周期是多少天？" placeholder="输入问题或关键词" required>
+      <button class="primary">检索 <span>↵</span></button>
+    </form>
+    <div id="suggestions"><span>试一试</span><button>缺少签名怎么办？</button><button>访客权限如何延期？</button><button>何时回滚版本？</button></div>
+  </section>
+  <div class="tools">
+    <div><strong>知识库</strong><select id="scope" aria-label="检索范围"></select></div>
+    <div><button id="manage">管理文档</button><button id="upload">＋ 导入文档</button></div>
+    <input type="file" id="files" multiple accept=".md,.txt" hidden>
+  </div>
+  <div id="notice" role="status"></div>
+  <div class="workspace">
+    <section class="panel">
+      <div class="label"><h2>检索结果 <small id="count"></small></h2><span>按相关性排序</span></div>
+      <div id="results"></div>
+    </section>
+    <section class="panel" id="preview">
+      <div class="label"><h2>原文定位</h2><button id="copy">复制引用</button></div>
+      <div id="source"></div>
+    </section>
+  </div>
+  <footer><span>TraceNest  /  0.1.0</span><span>本地模式仅检索原文，刷新后清除导入内容。</span></footer>
+</main>
+<dialog id="library"><div class="label"><h2>管理文档</h2><button class="close">关闭</button></div>
+  <p>可导入 UTF-8 编码的 Markdown 或 TXT 文件。单个文件上限 512 KB，同名文件会更新本页副本。</p>
+  <div id="documents"></div><button id="restore">恢复缺少的示例</button>
+</dialog>
+<dialog id="guide"><div class="label"><h2>启动 Wiki 问答</h2><button class="close">关闭</button></div>
+  <p>在项目目录双击 start.bat，或运行 <code>python run.py start</code>。服务启动后，进入 WeKnora 注册账号，配置对话与向量模型，再运行 setup-kb.bat。</p>
+  <p>本页文件仅保存在内存中。使用 Wiki 时，请在新知识库中单独上传资料。使用外部模型可能产生费用。</p>
+  <a href="http://127.0.0.1:18180/" id="launch" target="_blank" rel="noopener">打开本地 WeKnora ↗</a>
+</dialog>
+</body>
+</html>

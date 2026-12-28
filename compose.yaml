@@ -1,0 +1,150 @@
+# TraceNest · adapted from Tencent/WeKnora v0.9.3
+services:
+  frontend:
+    image: wechatopenai/weknora-ui:${WEKNORA_VERSION:-v0.9.3}
+    ports:
+    - 127.0.0.1:${FRONTEND_PORT:-18180}:80
+    volumes:
+    - ./deploy/nginx.conf:/etc/nginx/templates/default.conf.template:ro
+    - ./demo:/usr/share/nginx/html/tracenest:ro
+    environment:
+    - MAX_FILE_SIZE_MB=${MAX_FILE_SIZE_MB:-50}
+    - MAX_SKILL_BUNDLE_SIZE_MB=${MAX_SKILL_BUNDLE_SIZE_MB:-256}
+    - DEFAULT_LOCALE=${DEFAULT_LOCALE:-}
+    - MCP_BASE_URL=${MCP_BASE_URL:-}
+    - APP_HOST=${APP_HOST:-app}
+    - APP_PORT=${APP_BACKEND_PORT:-8080}
+    - APP_SCHEME=${APP_SCHEME:-http}
+    depends_on:
+      app:
+        condition: service_healthy
+    networks:
+    - WeKnora-network
+    restart: unless-stopped
+  app:
+    image: wechatopenai/weknora-app:${WEKNORA_VERSION:-v0.9.3}
+    ports:
+    - 127.0.0.1:${APP_PORT:-18181}:8080
+    volumes:
+    - data-files:/data/files
+    - docreader-auth:/run/docreader-auth:ro
+    healthcheck:
+      test:
+      - CMD
+      - curl
+      - -f
+      - http://localhost:8080/health
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    env_file:
+    - .env
+    environment:
+    - DOCREADER_BUNDLED_TOKEN_FILE=/run/docreader-auth/token
+    - LANGFUSE_ENABLED=false
+    - MAX_FILE_SIZE_MB=50
+    depends_on:
+      redis:
+        condition: service_started
+      postgres:
+        condition: service_healthy
+      docreader:
+        condition: service_healthy
+    networks:
+    - WeKnora-network
+    - docreader-network
+    restart: unless-stopped
+    extra_hosts:
+    - host.docker.internal:host-gateway
+  docreader:
+    image: wechatopenai/weknora-docreader:${WEKNORA_VERSION:-v0.9.3}
+    depends_on:
+      docreader-auth-init:
+        condition: service_completed_successfully
+    volumes:
+    - docreader-auth:/run/docreader-auth:ro
+    expose:
+    - '50051'
+    read_only: true
+    cap_drop:
+    - ALL
+    security_opt:
+    - no-new-privileges:true
+    tmpfs:
+    - /tmp:rw,nosuid,nodev,size=1g,mode=1777
+    environment:
+    - TZ=${TZ:-Asia/Shanghai}
+    - LOG_LEVEL=${LOG_LEVEL:-}
+    - DOCREADER_TOKEN_FILE=/run/docreader-auth/token
+    - DOCREADER_IMAGE_OUTPUT_DIR=/tmp/docreader
+    - DOCREADER_GRPC_MAX_WORKERS=${DOCREADER_GRPC_MAX_WORKERS:-4}
+    - DOCREADER_GRPC_PORT=${DOCREADER_GRPC_PORT:-50051}
+    - MAX_FILE_SIZE_MB=50
+    healthcheck:
+      test:
+      - CMD
+      - grpc_health_probe
+      - -addr=localhost:50051
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    networks:
+    - docreader-network
+    restart: unless-stopped
+    extra_hosts:
+    - host.docker.internal:host-gateway
+  docreader-auth-init:
+    image: wechatopenai/weknora-docreader:${WEKNORA_VERSION:-v0.9.3}
+    entrypoint:
+    - /app/.venv/bin/python
+    - -I
+    - -S
+    - /app/docreader/init_token.py
+    network_mode: none
+    read_only: true
+    cap_drop:
+    - ALL
+    security_opt:
+    - no-new-privileges:true
+    volumes:
+    - docreader-auth:/run/docreader-auth
+  postgres:
+    image: paradedb/paradedb:v0.25.11-pg17
+    environment:
+    - POSTGRES_USER=${DB_USER}
+    - POSTGRES_PASSWORD=${DB_PASSWORD:?run python run.py init first}
+    - POSTGRES_DB=${DB_NAME}
+    volumes:
+    - postgres-data:/var/lib/postgresql/data
+    networks:
+    - WeKnora-network
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - pg_isready -U ${DB_USER} -d ${DB_NAME}
+      interval: 10s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    restart: unless-stopped
+    stop_grace_period: 1m
+  redis:
+    image: redis:7.0-alpine
+    volumes:
+    - redis-data:/data
+    command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD:?run python run.py init first}
+    restart: unless-stopped
+    networks:
+    - WeKnora-network
+networks:
+  docreader-network:
+    driver: bridge
+  WeKnora-network:
+    driver: bridge
+volumes:
+  postgres-data: {}
+  redis-data: {}
+  data-files: {}
+  docreader-auth: {}
